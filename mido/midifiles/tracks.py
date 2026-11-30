@@ -117,7 +117,7 @@ def merge_tracks(tracks, skip_checks=False):
     for track in tracks:
         messages.extend(_to_abstime(track, skip_checks=skip_checks))
 
-    messages.sort(key=lambda msg: msg.time)
+    messages.sort(key=lambda msg: (msg.time, not isinstance(msg, MetaMessage)))
 
     return MidiTrack(
         fix_end_of_track(

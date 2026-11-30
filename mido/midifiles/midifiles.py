@@ -305,7 +305,6 @@ class MidiFile:
         self.clip = clip
 
         self.tracks = []
-        self._merged_track = None
 
         if type not in range(3):
             raise ValueError(
@@ -326,13 +325,11 @@ class MidiFile:
         if self.type == 2:
             raise TypeError("can't merge tracks in type 2 (asynchronous) file")
 
-        if self._merged_track is None:
-            self._merged_track = merge_tracks(self.tracks, skip_checks=True)
-        return self._merged_track
+        return merge_tracks(self.tracks, skip_checks=True)
 
     @merged_track.deleter
     def merged_track(self):
-        self._merged_track = None
+        pass
 
     def add_track(self, name=None):
         """Add a new track to the file.
@@ -344,7 +341,6 @@ class MidiFile:
         if name is not None:
             track.name = name
         self.tracks.append(track)
-        del self.merged_track  # uncache merged track
         return track
 
     def _load(self, infile):

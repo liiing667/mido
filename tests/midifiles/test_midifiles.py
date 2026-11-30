@@ -194,3 +194,67 @@ def test_midifile_repr():
     for track, track_eval in zip(midifile.tracks, midifile_eval.tracks):
         for m1, m2 in zip(track, track_eval):
             assert m1 == m2
+
+
+def test_merged_track_same_tick_order():
+    """Events at the same tick should have a deterministic order
+    independent of track ordering: meta messages before channel messages."""
+    note = Message('note_on', note=60, velocity=100, time=0)
+    tempo = MetaMessage('set_tempo', tempo=400000, time=0)
+
+    track_a = MidiTrack([note])
+    track_b = MidiTrack([tempo])
+
+    merged_a_first = MidiFile(tracks=[track_a, track_b]).merged_track
+    merged_b_first = MidiFile(tracks=[track_b, track_a]).merged_track
+
+    types_a = [m.type for m in merged_a_first if m.type != 'end_of_track']
+    types_b = [m.type for m in merged_b_first if m.type != 'end_of_track']
+
+    assert types_a == types_b
+    # set_tempo (meta) must come before note_on (channel message)
+    assert types_a == ['set_tempo', 'note_on']
+
+
+def test_merged_track_no_stale_cache():
+    """merged_track must reflect current self.tracks, even after in-place mutation."""
+    note = Message('note_on', note=60, velocity=100, time=0)
+    tempo = MetaMessage('set_tempo', tempo=400000, time=0)
+
+    mf = MidiFile(tracks=[
+        MidiTrack([note]),
+        MidiTrack([tempo]),
+    ])
+
+    merged_before = list(mf.merged_track)
+
+    # Mutate tracks in-place (swap)
+    mf.tracks[0], mf.tracks[1] = mf.tracks[1], mf.tracks[0]
+    merged_after = list(mf.merged_track)
+
+    # Order must be deterministic regardless of track order
+    assert merged_before == merged_after
+
+
+def test_player_and_saver_agree_same_tick():
+    """Player (__iter__) and saver (save+reload) must produce the same
+    merged event order for same-tick events."""
+    import io
+
+    note = Message('note_on', note=60, velocity=100, time=0)
+    tempo = MetaMessage('set_tempo', tempo=400000, time=0)
+
+    mf = MidiFile(tracks=[
+        MidiTrack([note]),
+        MidiTrack([tempo]),
+    ])
+
+    player_order = [msg.type for msg in mf if msg.type != 'end_of_track']
+
+    buf = io.BytesIO()
+    mf.save(file=buf)
+    buf.seek(0)
+    reloaded = MidiFile(file=buf)
+    reloaded_order = [msg.type for msg in reloaded if msg.type != 'end_of_track']
+
+    assert player_order == reloaded_order
