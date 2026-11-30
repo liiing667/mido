@@ -114,10 +114,13 @@ from .midifiles import (
     MidiTrack,
     UnknownMetaMessage,
     bpm2tempo,
+    build_tempo_map,
     merge_tracks,
     second2tick,
     tempo2bpm,
     tick2second,
+    tick2time,
+    time2tick,
 )
 from .parser import Parser, parse, parse_all
 from .syx import read_syx_file, write_syx_file
@@ -139,6 +142,7 @@ __all__ = [
     "Parser",
     "UnknownMetaMessage",
     "bpm2tempo",
+    "build_tempo_map",
     "format_as_string",
     "merge_tracks",
     "parse",
@@ -151,6 +155,8 @@ __all__ = [
     "sockets",
     "tempo2bpm",
     "tick2second",
+    "tick2time",
+    "time2tick",
     "version_info",
     "write_syx_file",
 ]
